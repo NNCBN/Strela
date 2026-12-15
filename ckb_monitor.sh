@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CKB peer monitor for Bash + curl + jq.
-# Polls every 20 seconds. RUN performs a 3-minute read-only preview, then
-# enters live mode. EXIT stops without changes.
+# Polls every 20 seconds. Performs a 1-minute read-only preview, 
+# RUN enters live mode. EXIT stops without changes.
 
 CKB_RPC_URL="${CKB_RPC_URL:-http://127.0.0.1:8114}"
 LOG_DIR="${LOG_DIR:-$PWD/ckb_monitor}"
