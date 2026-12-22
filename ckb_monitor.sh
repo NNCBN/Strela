@@ -1616,6 +1616,71 @@ This message describes the process that this program performs automatically. It 
 EOF
 }
 
+show_provider_group_ranking() {
+    local peer_lines summary row connected cap group_count choice mode_display
+
+    while true; do
+        case "$GROUP_COUNT_MODE" in
+            all_saved) mode_display="All saved groups" ;;
+            *)         mode_display="Connected groups only" ;;
+        esac
+
+        printf '\nProvider Group Ranking\n'
+        printf 'Groups counted: %s\n\n' "$mode_display"
+        printf '%-24s %8s %8s %8s\n' \
+            "Provider label" "Groups" "Peers" "Limit"
+
+        peer_lines=$(fetch_peers) || {
+            printf 'Could not fetch peers from the CKB node.\n'
+            return 1
+        }
+
+        summary=$(provider_counts "$peer_lines") || {
+            printf 'Could not calculate provider counts.\n'
+            return 1
+        }
+
+        if [[ -z "$summary" ]]; then
+            printf 'No providers with connected outbound peers found.\n'
+        else
+            while IFS=$'\t' read -r row connected cap; do
+                [[ -n "$row" ]] || continue
+                group_count=$(provider_label_group_count "$row" "$peer_lines") || continue
+                printf '%-24s %8d %8d %8d\n' \
+                    "$row" "$group_count" "$connected" "$cap"
+            done <<<"$summary"
+        fi
+
+        printf '\n1) Connected groups only\n'
+        printf '2) All saved groups\n'
+        printf 'N) Return\nChoice: '
+        IFS= read -r choice </dev/tty || return 0
+
+        case "${choice,,}" in
+            1|connected)
+                if save_group_count_mode connected; then
+                    printf 'Setting saved: connected groups only.\n'
+                else
+                    printf 'Could not save the setting.\n'
+                fi
+                ;;
+            2|all|all_saved)
+                if save_group_count_mode all_saved; then
+                    printf 'Setting saved: all saved groups.\n'
+                else
+                    printf 'Could not save the setting.\n'
+                fi
+                ;;
+            n|back|"")
+                return 0
+                ;;
+            *)
+                printf 'Invalid choice; setting unchanged.\n'
+                ;;
+        esac
+    done
+}
+
 show_info_menu() {
     local choice
 
